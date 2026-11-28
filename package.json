@@ -1,0 +1,23 @@
+{
+  "name": "cleanair-companion",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CleanAir – AI-Powered Clean Air Action Companion",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -n SERVER,CLIENT -c blue,green \"npm --workspace=server run dev\" \"npm --workspace=client run dev\"",
+    "build": "npm --workspace=server run build && npm --workspace=client run build",
+    "lint": "npm --workspace=server run lint && npm --workspace=client run lint",
+    "typecheck": "npm --workspace=server run typecheck && npm --workspace=client run typecheck",
+    "test": "npm --workspace=server run test && npm --workspace=client run test",
+    "test:e2e": "node scripts/run-e2e.mjs",
+    "verify:secrets": "node scripts/check-bundle-secrets.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0",
+    "concurrently": "^9.1.2"
+  }
+}
