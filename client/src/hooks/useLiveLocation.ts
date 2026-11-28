@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { reverseGeocodeCoords } from '../services/telemetryService';
 import type { LocationState, PresetLocality } from '../types/cleanair';
-import { DEFAULT_PRESET, haversineMeters, PRESET_LOCALITIES } from '../utils/geo';
+import {
+  DEFAULT_PRESET,
+  findPresetById,
+  haversineMeters,
+  PRESET_LOCALITIES,
+} from '../utils/geo';
 
 const GPS_DISTANCE_THRESHOLD_METERS = 250;
 const GEOCODE_DEBOUNCE_MS = 350;
@@ -136,8 +141,7 @@ export function useLiveLocation() {
       lastAcceptedCoordsRef.current = null;
 
       const isDenied = err.code === err.PERMISSION_DENIED;
-      const fallbackPreset =
-        PRESET_LOCALITIES.find((p) => p.id === location.presetId) ?? DEFAULT_PRESET;
+      const fallbackPreset = findPresetById(location.presetId);
 
       setLocation({
         ...presetToLocation(fallbackPreset),
@@ -154,8 +158,7 @@ export function useLiveLocation() {
     (presetId: string) => {
       cleanupWatchAndTimers();
       lastAcceptedCoordsRef.current = null;
-      const found = PRESET_LOCALITIES.find((p) => p.id === presetId) ?? DEFAULT_PRESET;
-      setLocation(presetToLocation(found));
+      setLocation(presetToLocation(findPresetById(presetId)));
     },
     [cleanupWatchAndTimers]
   );
@@ -164,9 +167,7 @@ export function useLiveLocation() {
     if (location.mode === 'gps' || location.gpsStatus === 'locating') {
       cleanupWatchAndTimers();
       lastAcceptedCoordsRef.current = null;
-      const fallback =
-        PRESET_LOCALITIES.find((p) => p.id === location.presetId) ?? DEFAULT_PRESET;
-      setLocation(presetToLocation(fallback));
+      setLocation(presetToLocation(findPresetById(location.presetId)));
       return;
     }
 

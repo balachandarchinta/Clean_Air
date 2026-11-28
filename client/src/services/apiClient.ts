@@ -1,12 +1,15 @@
 import type {
+  AiChatApiResponse,
+  AiMissionsApiResponse,
   AirContextPayload,
-  CommunityChallenge,
-  CommunityObservation,
-  DualTrackPoint,
-  MissionItem,
+  CommunityDataResponse,
+  MissionCompleteResponse,
   ObservationCategory,
+  ObservationCreateResponse,
   ObservationSeverity,
-  RedemptionRecord,
+  RedeemVoucherResponse,
+  ToggleChallengeResponse,
+  VoucherVerificationResponse,
   WalletSnapshot,
 } from '../types/cleanair';
 
@@ -40,6 +43,18 @@ export class ApiError extends Error {
   }
 }
 
+function extractApiErrorMessage(payload: unknown, status: number): string {
+  if (
+    typeof payload === 'object' &&
+    payload !== null &&
+    'error' in payload &&
+    typeof (payload as Record<string, unknown>).error === 'string'
+  ) {
+    return (payload as { error: string }).error;
+  }
+  return `Request failed (${status})`;
+}
+
 async function apiFetch<T>(
   path: string,
   options: {
@@ -58,9 +73,9 @@ async function apiFetch<T>(
     signal: options.signal,
   });
 
-  const payload = (await res.json().catch(() => ({}))) as { error?: string };
+  const payload: unknown = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new ApiError(payload.error ?? `Request failed (${res.status})`, res.status);
+    throw new ApiError(extractApiErrorMessage(payload, res.status), res.status);
   }
   return payload as T;
 }
@@ -72,8 +87,8 @@ export async function fetchWallet(signal?: AbortSignal): Promise<WalletSnapshot>
 export async function postCompleteMission(
   missionId: string,
   signal?: AbortSignal
-): Promise<{ creditedPts: number; wallet: WalletSnapshot }> {
-  return apiFetch('/api/rewards/missions/complete', {
+): Promise<MissionCompleteResponse> {
+  return apiFetch<MissionCompleteResponse>('/api/rewards/missions/complete', {
     method: 'POST',
     body: { missionId },
     signal,
@@ -83,8 +98,8 @@ export async function postCompleteMission(
 export async function postRedeemVoucher(
   voucherId: string,
   signal?: AbortSignal
-): Promise<{ redemption: RedemptionRecord; wallet: WalletSnapshot }> {
-  return apiFetch('/api/rewards/redeem', {
+): Promise<RedeemVoucherResponse> {
+  return apiFetch<RedeemVoucherResponse>('/api/rewards/redeem', {
     method: 'POST',
     body: { voucherId },
     signal,
@@ -94,18 +109,11 @@ export async function postRedeemVoucher(
 export async function verifyVoucherCode(
   code: string,
   signal?: AbortSignal
-): Promise<{
-  valid: boolean;
-  voucher?: {
-    code: string;
-    voucherId: string;
-    voucherTitle: string;
-    partnerName: string;
-    costPts: number;
-    redeemedAt: string;
-  };
-}> {
-  return apiFetch(`/api/rewards/vouchers/${encodeURIComponent(code)}/verify`, { signal });
+): Promise<VoucherVerificationResponse> {
+  return apiFetch<VoucherVerificationResponse>(
+    `/api/rewards/vouchers/${encodeURIComponent(code)}/verify`,
+    { signal }
+  );
 }
 
 export async function postAiChat(
@@ -115,16 +123,8 @@ export async function postAiChat(
     history: Array<{ role: 'user' | 'assistant'; text: string }>;
   },
   signal?: AbortSignal
-): Promise<{
-  reply: string;
-  tradeoffNote: string;
-  impactNote: string;
-  disclaimer: string;
-  source: 'gemini' | 'deterministic-fallback';
-  model: string;
-  promptInjectionBlocked?: boolean;
-}> {
-  return apiFetch('/api/ai/chat', {
+): Promise<AiChatApiResponse> {
+  return apiFetch<AiChatApiResponse>('/api/ai/chat', {
     method: 'POST',
     body,
     signal,
@@ -134,27 +134,16 @@ export async function postAiChat(
 export async function postAiMissions(
   context: AirContextPayload,
   signal?: AbortSignal
-): Promise<{
-  missions: MissionItem[];
-  source: 'gemini' | 'deterministic-fallback';
-  wallet: WalletSnapshot;
-}> {
-  return apiFetch('/api/ai/missions', {
+): Promise<AiMissionsApiResponse> {
+  return apiFetch<AiMissionsApiResponse>('/api/ai/missions', {
     method: 'POST',
     body: { context },
     signal,
   });
 }
 
-export async function fetchCommunityData(signal?: AbortSignal): Promise<{
-  observations: CommunityObservation[];
-  challenges: CommunityChallenge[];
-  dualTrack: {
-    series: DualTrackPoint[];
-    transparencyNote: string;
-  };
-}> {
-  return apiFetch('/api/observations', { signal });
+export async function fetchCommunityData(signal?: AbortSignal): Promise<CommunityDataResponse> {
+  return apiFetch<CommunityDataResponse>('/api/observations', { signal });
 }
 
 export async function postObservation(
@@ -167,11 +156,8 @@ export async function postObservation(
     usAqi?: number;
   },
   signal?: AbortSignal
-): Promise<{
-  observation: CommunityObservation;
-  observations: CommunityObservation[];
-}> {
-  return apiFetch('/api/observations', {
+): Promise<ObservationCreateResponse> {
+  return apiFetch<ObservationCreateResponse>('/api/observations', {
     method: 'POST',
     body,
     signal,
@@ -181,8 +167,8 @@ export async function postObservation(
 export async function postToggleChallenge(
   challengeId: string,
   signal?: AbortSignal
-): Promise<{ challenges: CommunityChallenge[] }> {
-  return apiFetch('/api/challenges/toggle', {
+): Promise<ToggleChallengeResponse> {
+  return apiFetch<ToggleChallengeResponse>('/api/challenges/toggle', {
     method: 'POST',
     body: { challengeId },
     signal,

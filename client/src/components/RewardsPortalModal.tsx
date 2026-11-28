@@ -1,16 +1,11 @@
-import { memo, useEffect, useState } from 'react';
-import {
-  Award,
-  Check,
-  Copy,
-  ExternalLink,
-  Lock,
-  ShieldCheck,
-  X,
-} from 'lucide-react';
-import type { RedemptionRecord, WalletSnapshot } from '../types/cleanair';
-import { isSafeExternalUrl } from '../utils/sanitize';
-import { QrBadge } from './QrBadge';
+import { memo, useEffect } from 'react';
+import { Award, Lock, ShieldCheck, X } from 'lucide-react';
+import type {
+  RedemptionRecord,
+  VoucherVerificationResponse,
+  WalletSnapshot,
+} from '../types/cleanair';
+import { IssuedVoucherCard } from './IssuedVoucherCard';
 
 interface RewardsPortalModalProps {
   open: boolean;
@@ -21,16 +16,7 @@ interface RewardsPortalModalProps {
   errorMessage: string | null;
   onClose: () => void;
   onRedeemVoucher: (voucherId: string) => Promise<RedemptionRecord | null>;
-  onVerifyCode: (code: string) => Promise<{
-    valid: boolean;
-    voucher?: {
-      code: string;
-      voucherTitle: string;
-      partnerName: string;
-      costPts: number;
-      redeemedAt: string;
-    };
-  }>;
+  onVerifyCode: (code: string) => Promise<VoucherVerificationResponse>;
 }
 
 export const RewardsPortalModal = memo(function RewardsPortalModal({
@@ -44,9 +30,6 @@ export const RewardsPortalModal = memo(function RewardsPortalModal({
   onRedeemVoucher,
   onVerifyCode,
 }: RewardsPortalModalProps) {
-  const [copiedCode, setCopiedCode] = useState<string | null>(null);
-  const [verifiedCodes, setVerifiedCodes] = useState<Record<string, string>>({});
-
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -59,32 +42,6 @@ export const RewardsPortalModal = memo(function RewardsPortalModal({
   }, [open, onClose]);
 
   if (!open) return null;
-
-  const handleCopy = async (code: string) => {
-    try {
-      await navigator.clipboard.writeText(code);
-    } catch {
-      // Fallback if clipboard API blocked in headless/http context
-    }
-    setCopiedCode(code);
-    window.setTimeout(() => setCopiedCode((prev) => (prev === code ? null : prev)), 2000);
-  };
-
-  const handleVerify = async (code: string) => {
-    try {
-      const res = await onVerifyCode(code);
-      if (res.valid && res.voucher) {
-        setVerifiedCodes((prev) => ({
-          ...prev,
-          [code]: `Verified by server (${res.voucher?.partnerName})`,
-        }));
-      } else {
-        setVerifiedCodes((prev) => ({ ...prev, [code]: 'Code not recognized by server' }));
-      }
-    } catch {
-      setVerifiedCodes((prev) => ({ ...prev, [code]: 'Verification unavailable offline' }));
-    }
-  };
 
   return (
     <div
@@ -140,7 +97,8 @@ export const RewardsPortalModal = memo(function RewardsPortalModal({
                 CleanAir Eco-Rewards Portal
               </h2>
               <p className="mt-0.5 text-xs text-emerald-100">
-                Redeem participation points for low-emission mobility and indoor-air protection vouchers.
+                Redeem participation points for low-emission mobility and indoor-air protection
+                vouchers.
               </p>
             </div>
             <div className="rounded-xl bg-white/15 px-4 py-2 text-right backdrop-blur-sm">
@@ -228,92 +186,15 @@ export const RewardsPortalModal = memo(function RewardsPortalModal({
             </div>
           </div>
 
-          {/* Issued Vouchers with Crypto Code, QR Badge, Copy & Server Verify */}
+          {/* Issued Vouchers */}
           {wallet.redemptions.length > 0 && (
             <div data-testid="redeemed-vouchers-section" className="space-y-3">
               <h3 className="text-sm font-bold text-slate-900">
                 Your Issued Vouchers ({wallet.redemptions.length})
               </h3>
-              {wallet.redemptions.map((rec) => {
-                const safePartnerUrl = isSafeExternalUrl(rec.partnerUrl)
-                  ? rec.partnerUrl
-                  : 'https://rewards.cleanair-action.org';
-                const verifiedMsg = verifiedCodes[rec.code];
-
-                return (
-                  <div
-                    key={rec.id}
-                    data-testid={`issued-voucher-${rec.voucherId}`}
-                    className="flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 sm:flex-row sm:items-center"
-                  >
-                    <QrBadge
-                      value={rec.qrPayload}
-                      size={88}
-                      label={`QR code for ${rec.voucherTitle} voucher ${rec.code}`}
-                    />
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h4 className="text-sm font-bold text-slate-900">{rec.voucherTitle}</h4>
-                        <span className="text-xs font-semibold text-emerald-900">
-                          -{rec.costPts} Pts
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-700">{rec.partnerName}</p>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <code
-                          data-testid="voucher-code-value"
-                          className="rounded-lg border border-emerald-300 bg-white px-2.5 py-1 font-mono text-xs font-bold text-slate-900"
-                        >
-                          {rec.code}
-                        </code>
-                        <button
-                          type="button"
-                          onClick={() => void handleCopy(rec.code)}
-                          className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
-                        >
-                          {copiedCode === rec.code ? (
-                            <>
-                              <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
-                              <span>Copied</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>Copy Code</span>
-                            </>
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          data-testid={`verify-voucher-btn-${rec.code}`}
-                          onClick={() => void handleVerify(rec.code)}
-                          className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-emerald-300 bg-emerald-100 px-3 py-1.5 text-xs font-semibold text-emerald-950 hover:bg-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
-                        >
-                          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Verify Code</span>
-                        </button>
-                        <a
-                          href={safePartnerUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
-                        >
-                          <span>Partner Store</span>
-                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                        </a>
-                      </div>
-                      {verifiedMsg && (
-                        <p
-                          data-testid="voucher-verified-msg"
-                          className="text-xs font-semibold text-emerald-900"
-                        >
-                          {verifiedMsg}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
+              {wallet.redemptions.map((rec) => (
+                <IssuedVoucherCard key={rec.id} record={rec} onVerifyCode={onVerifyCode} />
+              ))}
             </div>
           )}
 

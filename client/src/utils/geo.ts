@@ -1,5 +1,22 @@
 import type { PresetLocality } from '../types/cleanair';
 
+const DELHI_PRESET: PresetLocality = {
+  id: 'delhi-indirapuram',
+  label: 'Delhi NCR – Indirapuram',
+  city: 'Delhi NCR',
+  neighborhood: 'Indirapuram',
+  lat: 28.6415,
+  lon: 77.3714,
+  baselineAqi: 218,
+  baselinePm25: 168,
+  baselinePm10: 274,
+  baselineNo2: 58,
+  baselineO3: 39,
+  baselineTempC: 19,
+  baselineHumidityPct: 68,
+  baselineWindKmh: 6,
+};
+
 export const PRESET_LOCALITIES: readonly PresetLocality[] = [
   {
     id: 'chennai-thiruvanmiyur',
@@ -17,22 +34,7 @@ export const PRESET_LOCALITIES: readonly PresetLocality[] = [
     baselineHumidityPct: 72,
     baselineWindKmh: 14,
   },
-  {
-    id: 'delhi-indirapuram',
-    label: 'Delhi NCR – Indirapuram',
-    city: 'Delhi NCR',
-    neighborhood: 'Indirapuram',
-    lat: 28.6415,
-    lon: 77.3714,
-    baselineAqi: 218,
-    baselinePm25: 168,
-    baselinePm10: 274,
-    baselineNo2: 58,
-    baselineO3: 39,
-    baselineTempC: 19,
-    baselineHumidityPct: 68,
-    baselineWindKmh: 6,
-  },
+  DELHI_PRESET,
   {
     id: 'bengaluru-indiranagar',
     label: 'Bengaluru – Indiranagar',
@@ -65,9 +67,13 @@ export const PRESET_LOCALITIES: readonly PresetLocality[] = [
     baselineHumidityPct: 66,
     baselineWindKmh: 13,
   },
-] as const;
+];
 
-export const DEFAULT_PRESET = PRESET_LOCALITIES[1]!; // Delhi NCR – Indirapuram
+export const DEFAULT_PRESET: PresetLocality = DELHI_PRESET;
+
+export function findPresetById(presetId: string): PresetLocality {
+  return PRESET_LOCALITIES.find((preset) => preset.id === presetId) ?? DEFAULT_PRESET;
+}
 
 /**
  * Computes great-circle Haversine distance in meters between two WGS84 points.

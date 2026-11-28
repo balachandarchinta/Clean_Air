@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { FALLBACK_WALLET } from '../constants/fallbacks';
 import {
   ApiError,
   fetchWallet,
@@ -9,66 +10,9 @@ import {
 } from '../services/apiClient';
 import type { AirContextPayload, RedemptionRecord, WalletSnapshot } from '../types/cleanair';
 
-const FALLBACK_WALLET: WalletSnapshot = {
-  clientId: 'offline-session',
-  balancePts: 340,
-  streakDays: 4,
-  completedMissionIds: [],
-  missions: [],
-  vouchers: [
-    {
-      id: 'metro-ev-pass',
-      title: 'Metro/EV Pass',
-      partnerName: 'CityTransit Metro & EV Mobility',
-      partnerUrl: 'https://rewards.cleanair-action.org/partners/metro-ev-pass',
-      costPts: 150,
-      category: 'mobility',
-      description: '₹150 top-up credit for urban Metro rail or shared EV feeder shuttles.',
-    },
-    {
-      id: 'indoor-plant',
-      title: 'Indoor Air-Purifying Plant',
-      partnerName: 'GreenLeaf Urban Nursery',
-      partnerUrl: 'https://rewards.cleanair-action.org/partners/greenleaf-nursery',
-      costPts: 250,
-      category: 'indoor_air',
-      description: 'Potted Snake Plant or Areca Palm voucher for low-maintenance indoor greenery.',
-    },
-    {
-      id: 'n95-family-pack',
-      title: 'N95 Family Mask Pack',
-      partnerName: 'BreatheSafe India',
-      partnerUrl: 'https://rewards.cleanair-action.org/partners/breathesafe-n95',
-      costPts: 300,
-      category: 'protection',
-      description: 'BIS-certified N95/FFP2 5-pack in adult and child sizes for severe smog days.',
-    },
-    {
-      id: 'hepa-voucher-250',
-      title: '₹250 HEPA Filter & Monitor Voucher',
-      partnerName: 'PureHome Air Labs',
-      partnerUrl: 'https://rewards.cleanair-action.org/partners/purehome-hepa',
-      costPts: 340,
-      category: 'indoor_air',
-      description:
-        '₹250 instant partner discount on true-HEPA H13 replacement filters or PM2.5 monitors.',
-    },
-    {
-      id: 'eco-grocer-card',
-      title: 'Zero-Waste Eco-Grocer Card',
-      partnerName: 'EarthBasket Refill Co-op',
-      partnerUrl: 'https://rewards.cleanair-action.org/partners/earthbasket-refill',
-      costPts: 500,
-      category: 'eco_living',
-      description: '₹500 refill-station and low-packaging local produce partner gift card.',
-    },
-  ],
-  redemptions: [],
-  ssoToken: '',
-  ssoPortalUrl: 'https://rewards.cleanair-action.org/redeem?pts=340',
-  impactDisclosure:
-    'Eco-Rewards points recognize verified daily participation and low-emission habits, separate from city-wide ambient AQI.',
-};
+function formatApiError(err: unknown, offlineFallback: string): string {
+  return err instanceof ApiError ? err.message : offlineFallback;
+}
 
 export function useRewardsWallet() {
   const [wallet, setWallet] = useState<WalletSnapshot>(FALLBACK_WALLET);
@@ -79,7 +23,6 @@ export function useRewardsWallet() {
   const [redeemingVoucherId, setRedeemingVoucherId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [lastRedemption, setLastRedemption] = useState<RedemptionRecord | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
 
@@ -98,7 +41,9 @@ export function useRewardsWallet() {
     } catch {
       if (controller.signal.aborted) return;
       setServerSynced(false);
-      setErrorMessage('Rewards server unreachable — showing cached offline catalog (redemption requires server verification).');
+      setErrorMessage(
+        'Rewards server unreachable — showing cached offline catalog (redemption requires server verification).'
+      );
     } finally {
       if (!controller.signal.aborted) {
         setLoading(false);
@@ -113,7 +58,7 @@ export function useRewardsWallet() {
     };
   }, [loadWallet]);
 
-  const completeMission = useCallback(async (missionId: string) => {
+  const completeMission = useCallback(async (missionId: string): Promise<boolean> => {
     setBusyMissionId(missionId);
     setErrorMessage(null);
     setStatusMessage(null);
@@ -126,18 +71,16 @@ export function useRewardsWallet() {
       );
       return true;
     } catch (err) {
-      const msg =
-        err instanceof ApiError
-          ? err.message
-          : 'Could not verify mission completion while offline.';
-      setErrorMessage(msg);
+      setErrorMessage(
+        formatApiError(err, 'Could not verify mission completion while offline.')
+      );
       return false;
     } finally {
       setBusyMissionId(null);
     }
   }, []);
 
-  const adaptMissions = useCallback(async (context: AirContextPayload) => {
+  const adaptMissions = useCallback(async (context: AirContextPayload): Promise<void> => {
     setAdaptingMissions(true);
     setErrorMessage(null);
     setStatusMessage(null);
@@ -145,50 +88,46 @@ export function useRewardsWallet() {
       const result = await postAiMissions(context);
       setWallet(result.wallet);
       setServerSynced(true);
+      const engineLabel = result.source === 'gemini' ? 'Gemini AI' : 'Deterministic Engine';
       setStatusMessage(
-        `Missions adapted for ${context.locality} (US AQI ${Math.round(context.usAqi)}, ${
-          result.source === 'gemini' ? 'Gemini AI' : 'Deterministic Engine'
-        }).`
+        `Missions adapted for ${context.locality} (US AQI ${Math.round(context.usAqi)}, ${engineLabel}).`
       );
     } catch (err) {
-      const msg =
-        err instanceof ApiError
-          ? err.message
-          : 'Unable to adapt missions while offline.';
-      setErrorMessage(msg);
+      setErrorMessage(formatApiError(err, 'Unable to adapt missions while offline.'));
     } finally {
       setAdaptingMissions(false);
     }
   }, []);
 
-  const redeemVoucher = useCallback(async (voucherId: string) => {
-    setRedeemingVoucherId(voucherId);
-    setErrorMessage(null);
-    setStatusMessage(null);
-    try {
-      const result = await postRedeemVoucher(voucherId);
-      setWallet(result.wallet);
-      setLastRedemption(result.redemption);
-      setServerSynced(true);
-      setStatusMessage(
-        `Redeemed "${result.redemption.voucherTitle}"! Voucher code ${result.redemption.code} issued.`
-      );
-      return result.redemption;
-    } catch (err) {
-      const msg =
-        err instanceof ApiError
-          ? err.message
-          : 'Voucher redemption requires a live server connection.';
-      setErrorMessage(msg);
-      return null;
-    } finally {
-      setRedeemingVoucherId(null);
-    }
-  }, []);
+  const redeemVoucher = useCallback(
+    async (voucherId: string): Promise<RedemptionRecord | null> => {
+      setRedeemingVoucherId(voucherId);
+      setErrorMessage(null);
+      setStatusMessage(null);
+      try {
+        const result = await postRedeemVoucher(voucherId);
+        setWallet(result.wallet);
+        setServerSynced(true);
+        setStatusMessage(
+          `Redeemed "${result.redemption.voucherTitle}"! Voucher code ${result.redemption.code} issued.`
+        );
+        return result.redemption;
+      } catch (err) {
+        setErrorMessage(
+          formatApiError(err, 'Voucher redemption requires a live server connection.')
+        );
+        return null;
+      } finally {
+        setRedeemingVoucherId(null);
+      }
+    },
+    []
+  );
 
-  const checkVoucherCode = useCallback(async (code: string) => {
-    return verifyVoucherCode(code);
-  }, []);
+  const checkVoucherCode = useCallback(
+    (code: string) => verifyVoucherCode(code),
+    []
+  );
 
   return {
     wallet,
@@ -199,7 +138,6 @@ export function useRewardsWallet() {
     redeemingVoucherId,
     statusMessage,
     errorMessage,
-    lastRedemption,
     loadWallet,
     completeMission,
     adaptMissions,

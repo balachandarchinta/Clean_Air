@@ -1,65 +1,23 @@
 import crypto from 'node:crypto';
+import {
+  INITIAL_POINTS,
+  REWARDS_IMPACT_DISCLOSURE,
+  VOUCHER_CATALOG,
+} from '../constants/vouchers.js';
 import type {
   MissionItem,
   PersonaId,
   RedemptionRecord,
-  VoucherCatalogItem,
+  StoreResult,
   WalletSnapshot,
 } from '../types.js';
 import { buildSsoPortalUrl, generateVoucherCode, signSsoToken } from '../utils/crypto.js';
 import { buildDeterministicMissions } from './aiService.js';
 
-export const INITIAL_POINTS = 340;
+export { INITIAL_POINTS, VOUCHER_CATALOG };
+
 const MAX_WALLET_SESSIONS = 500;
 const MAX_VOUCHER_REGISTRY = 2000;
-
-export const VOUCHER_CATALOG: readonly VoucherCatalogItem[] = [
-  {
-    id: 'metro-ev-pass',
-    title: 'Metro/EV Pass',
-    partnerName: 'CityTransit Metro & EV Mobility',
-    partnerUrl: 'https://rewards.cleanair-action.org/partners/metro-ev-pass',
-    costPts: 150,
-    category: 'mobility',
-    description: '₹150 top-up credit for urban Metro rail or shared EV feeder shuttles.',
-  },
-  {
-    id: 'indoor-plant',
-    title: 'Indoor Air-Purifying Plant',
-    partnerName: 'GreenLeaf Urban Nursery',
-    partnerUrl: 'https://rewards.cleanair-action.org/partners/greenleaf-nursery',
-    costPts: 250,
-    category: 'indoor_air',
-    description: 'Potted Snake Plant or Areca Palm voucher for low-maintenance indoor greenery.',
-  },
-  {
-    id: 'n95-family-pack',
-    title: 'N95 Family Mask Pack',
-    partnerName: 'BreatheSafe India',
-    partnerUrl: 'https://rewards.cleanair-action.org/partners/breathesafe-n95',
-    costPts: 300,
-    category: 'protection',
-    description: 'BIS-certified N95/FFP2 5-pack in adult and child sizes for severe smog days.',
-  },
-  {
-    id: 'hepa-voucher-250',
-    title: '₹250 HEPA Filter & Monitor Voucher',
-    partnerName: 'PureHome Air Labs',
-    partnerUrl: 'https://rewards.cleanair-action.org/partners/purehome-hepa',
-    costPts: 340,
-    category: 'indoor_air',
-    description: '₹250 instant partner discount on true-HEPA H13 replacement filters or PM2.5 monitors.',
-  },
-  {
-    id: 'eco-grocer-card',
-    title: 'Zero-Waste Eco-Grocer Card',
-    partnerName: 'EarthBasket Refill Co-op',
-    partnerUrl: 'https://rewards.cleanair-action.org/partners/earthbasket-refill',
-    costPts: 500,
-    category: 'eco_living',
-    description: '₹500 refill-station and low-packaging local produce partner gift card.',
-  },
-] as const;
 
 interface WalletState {
   balancePts: number;
@@ -81,9 +39,6 @@ interface VerifiedVoucherEntry {
   redeemedAt: string;
   clientId: string;
 }
-
-const IMPACT_DISCLOSURE =
-  'Eco-Rewards points recognize verified daily participation and low-emission habits. Points are distinct from—and do not imply changes to—city-wide ambient AQI.';
 
 export class RewardsStore {
   private readonly wallets = new Map<string, WalletState>();
@@ -164,7 +119,7 @@ export class RewardsStore {
       redemptions: wallet.redemptions,
       ssoToken,
       ssoPortalUrl: buildSsoPortalUrl(wallet.balancePts, ssoToken),
-      impactDisclosure: IMPACT_DISCLOSURE,
+      impactDisclosure: REWARDS_IMPACT_DISCLOSURE,
     };
   }
 
@@ -197,9 +152,7 @@ export class RewardsStore {
   public completeMission(
     clientId: string,
     missionId: string
-  ):
-    | { ok: true; creditedPts: number; wallet: WalletSnapshot }
-    | { ok: false; status: number; error: string } {
+  ): StoreResult<{ creditedPts: number; wallet: WalletSnapshot }> {
     const wallet = this.getOrCreateWallet(clientId);
     const mission = wallet.missionRegistry.get(missionId);
     if (!mission) {
@@ -235,9 +188,7 @@ export class RewardsStore {
   public redeemVoucher(
     clientId: string,
     voucherId: string
-  ):
-    | { ok: true; redemption: RedemptionRecord; wallet: WalletSnapshot }
-    | { ok: false; status: number; error: string } {
+  ): StoreResult<{ redemption: RedemptionRecord; wallet: WalletSnapshot }> {
     const wallet = this.getOrCreateWallet(clientId);
     const voucher = VOUCHER_CATALOG.find((v) => v.id === voucherId);
 

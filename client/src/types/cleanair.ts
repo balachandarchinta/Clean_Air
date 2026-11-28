@@ -210,3 +210,69 @@ export interface DualTrackPoint {
   communityActions: number;
   stationUsAqi: number;
 }
+
+export interface MissionCompleteResponse {
+  creditedPts: number;
+  wallet: WalletSnapshot;
+}
+
+export interface RedeemVoucherResponse {
+  redemption: RedemptionRecord;
+  wallet: WalletSnapshot;
+}
+
+export interface VerifiedVoucherDetails {
+  code: string;
+  voucherId: string;
+  voucherTitle: string;
+  partnerName: string;
+  costPts: number;
+  redeemedAt: string;
+}
+
+export interface VoucherVerificationResponse {
+  valid: boolean;
+  voucher?: VerifiedVoucherDetails;
+}
+
+export interface AiChatApiResponse {
+  reply: string;
+  tradeoffNote: string;
+  impactNote: string;
+  disclaimer: string;
+  source: 'gemini' | 'deterministic-fallback';
+  model: string;
+  promptInjectionBlocked?: boolean;
+}
+
+export interface AiMissionsApiResponse {
+  missions: MissionItem[];
+  source: 'gemini' | 'deterministic-fallback';
+  wallet: WalletSnapshot;
+}
+
+export interface CommunityDataResponse {
+  observations: CommunityObservation[];
+  challenges: CommunityChallenge[];
+  dualTrack: {
+    series: DualTrackPoint[];
+    transparencyNote: string;
+  };
+}
+
+export interface ObservationCreateResponse {
+  observation: CommunityObservation;
+  observations: CommunityObservation[];
+}
+
+export interface ToggleChallengeResponse {
+  challenges: CommunityChallenge[];
+}
+
+export interface ReverseGeocodeResult {
+  label: string;
+  neighborhood: string;
+  city: string;
+  source: 'nominatim' | 'cached' | 'fallback';
+}
+

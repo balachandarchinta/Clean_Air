@@ -129,3 +129,14 @@ export interface DualTrackPoint {
   communityActions: number;
   stationUsAqi: number;
 }
+
+export type StoreFailure = {
+  ok: false;
+  status: number;
+  error: string;
+};
+
+export type StoreResult<T extends Record<string, unknown>> =
+  | ({ ok: true } & T)
+  | StoreFailure;
+

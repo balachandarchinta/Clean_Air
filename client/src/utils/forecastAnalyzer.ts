@@ -10,91 +10,98 @@ export interface AqiSeverityMeta {
   level: 'Good' | 'Moderate' | 'Sensitive Groups' | 'Unhealthy' | 'Very Unhealthy' | 'Hazardous';
   badgeBg: string;
   badgeText: string;
-  accentBorder: string;
   heroGradient: string;
-  barHex: string;
   isProactiveAlert: boolean;
   plainEnglishSummary: string;
 }
 
-export function getAqiSeverityMeta(usAqi: number, persona: PersonaId): AqiSeverityMeta {
-  const personaFocus: Record<PersonaId, string> = {
-    family: 'children and senior family members',
-    commuter: 'daily outdoor commuters',
-    student: 'students commuting and playing outdoors',
-    workplace: 'commuting staff and office teams',
-  };
-  const group = personaFocus[persona];
+interface SeverityBand extends Omit<AqiSeverityMeta, 'plainEnglishSummary'> {
+  maxAqi: number;
+  buildSummary: (group: string) => string;
+}
 
-  if (usAqi <= 50) {
-    return {
-      level: 'Good',
-      badgeBg: 'bg-emerald-100',
-      badgeText: 'text-emerald-900',
-      accentBorder: 'border-emerald-300',
-      heroGradient: 'from-emerald-900 via-emerald-800 to-teal-900',
-      barHex: '#059669',
-      isProactiveAlert: false,
-      plainEnglishSummary: `Clean ambient air for ${group}. Great time for natural cross-ventilation and outdoor activity.`,
-    };
-  }
-  if (usAqi <= 100) {
-    return {
-      level: 'Moderate',
-      badgeBg: 'bg-amber-100',
-      badgeText: 'text-amber-950',
-      accentBorder: 'border-amber-300',
-      heroGradient: 'from-teal-900 via-slate-800 to-slate-900',
-      barHex: '#d97706',
-      isProactiveAlert: false,
-      plainEnglishSummary: `Acceptable air overall, though sensitive ${group} should prefer side streets away from idling traffic.`,
-    };
-  }
-  if (usAqi <= 150) {
-    return {
-      level: 'Sensitive Groups',
-      badgeBg: 'bg-orange-100',
-      badgeText: 'text-orange-950',
-      accentBorder: 'border-orange-300',
-      heroGradient: 'from-amber-900 via-orange-900 to-slate-900',
-      barHex: '#ea580c',
-      isProactiveAlert: true,
-      plainEnglishSummary: `Elevated fine particles can irritate ${group}. Shift outdoor routines to the safest forecast window and limit roadside exposure.`,
-    };
-  }
-  if (usAqi <= 200) {
-    return {
-      level: 'Unhealthy',
-      badgeBg: 'bg-rose-100',
-      badgeText: 'text-rose-950',
-      accentBorder: 'border-rose-300',
-      heroGradient: 'from-rose-900 via-red-900 to-slate-900',
-      barHex: '#e11d48',
-      isProactiveAlert: true,
-      plainEnglishSummary: `Unhealthy smog for ${group}. Keep windows closed during peak hours, wet-mop indoors, and wear a snug N95 mask outdoors.`,
-    };
-  }
-  if (usAqi <= 300) {
-    return {
-      level: 'Very Unhealthy',
-      badgeBg: 'bg-purple-100',
-      badgeText: 'text-purple-950',
-      accentBorder: 'border-purple-300',
-      heroGradient: 'from-purple-950 via-rose-950 to-slate-950',
-      barHex: '#9333ea',
-      isProactiveAlert: true,
-      plainEnglishSummary: `Severe winter-smog risk for ${group}. Move workouts indoors, seal door drafts, and restrict outdoor outings to essentials with N95 protection.`,
-    };
-  }
-  return {
-    level: 'Hazardous',
-    badgeBg: 'bg-red-950',
-    badgeText: 'text-red-50',
-    accentBorder: 'border-red-700',
-    heroGradient: 'from-red-950 via-rose-950 to-slate-950',
-    barHex: '#991b1b',
+const PERSONA_FOCUS: Readonly<Record<PersonaId, string>> = {
+  family: 'children and senior family members',
+  commuter: 'daily outdoor commuters',
+  student: 'students commuting and playing outdoors',
+  workplace: 'commuting staff and office teams',
+};
+
+const AQI_SEVERITY_BANDS: readonly SeverityBand[] = [
+  {
+    maxAqi: 50,
+    level: 'Good',
+    badgeBg: 'bg-emerald-100',
+    badgeText: 'text-emerald-900',
+    heroGradient: 'from-emerald-900 via-emerald-800 to-teal-900',
+    isProactiveAlert: false,
+    buildSummary: (group) =>
+      `Clean ambient air for ${group}. Great time for natural cross-ventilation and outdoor activity.`,
+  },
+  {
+    maxAqi: 100,
+    level: 'Moderate',
+    badgeBg: 'bg-amber-100',
+    badgeText: 'text-amber-950',
+    heroGradient: 'from-teal-900 via-slate-800 to-slate-900',
+    isProactiveAlert: false,
+    buildSummary: (group) =>
+      `Acceptable air overall, though sensitive ${group} should prefer side streets away from idling traffic.`,
+  },
+  {
+    maxAqi: 150,
+    level: 'Sensitive Groups',
+    badgeBg: 'bg-orange-100',
+    badgeText: 'text-orange-950',
+    heroGradient: 'from-amber-900 via-orange-900 to-slate-900',
     isProactiveAlert: true,
-    plainEnglishSummary: `Emergency smog conditions for ${group}. Avoid outdoor exertion completely, seal indoor gaps, avoid indoor smoke sources, and wear N95/FFP2 masks if stepping out.`,
+    buildSummary: (group) =>
+      `Elevated fine particles can irritate ${group}. Shift outdoor routines to the safest forecast window and limit roadside exposure.`,
+  },
+  {
+    maxAqi: 200,
+    level: 'Unhealthy',
+    badgeBg: 'bg-rose-100',
+    badgeText: 'text-rose-950',
+    heroGradient: 'from-rose-900 via-red-900 to-slate-900',
+    isProactiveAlert: true,
+    buildSummary: (group) =>
+      `Unhealthy smog for ${group}. Keep windows closed during peak hours, wet-mop indoors, and wear a snug N95 mask outdoors.`,
+  },
+  {
+    maxAqi: 300,
+    level: 'Very Unhealthy',
+    badgeBg: 'bg-purple-100',
+    badgeText: 'text-purple-950',
+    heroGradient: 'from-purple-950 via-rose-950 to-slate-950',
+    isProactiveAlert: true,
+    buildSummary: (group) =>
+      `Severe winter-smog risk for ${group}. Move workouts indoors, seal door drafts, and restrict outdoor outings to essentials with N95 protection.`,
+  },
+];
+
+const HAZARDOUS_BAND: SeverityBand = {
+  maxAqi: Infinity,
+  level: 'Hazardous',
+  badgeBg: 'bg-red-950',
+  badgeText: 'text-red-50',
+  heroGradient: 'from-red-950 via-rose-950 to-slate-950',
+  isProactiveAlert: true,
+  buildSummary: (group) =>
+    `Emergency smog conditions for ${group}. Avoid outdoor exertion completely, seal indoor gaps, avoid indoor smoke sources, and wear N95/FFP2 masks if stepping out.`,
+};
+
+export function getAqiSeverityMeta(usAqi: number, persona: PersonaId): AqiSeverityMeta {
+  const group = PERSONA_FOCUS[persona];
+  const band = AQI_SEVERITY_BANDS.find((entry) => usAqi <= entry.maxAqi) ?? HAZARDOUS_BAND;
+
+  return {
+    level: band.level,
+    badgeBg: band.badgeBg,
+    badgeText: band.badgeText,
+    heroGradient: band.heroGradient,
+    isProactiveAlert: band.isProactiveAlert,
+    plainEnglishSummary: band.buildSummary(group),
   };
 }
 
