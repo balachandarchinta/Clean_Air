@@ -32,7 +32,11 @@ const ephemeralFallbackSecret = crypto.randomBytes(32).toString('hex');
 
 export const config = {
   port: parsePositiveInt(process.env.PORT, 4000),
+  host:
+    (process.env.HOST ?? '').trim() ||
+    (process.env.NODE_ENV === 'production' || process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1'),
   nodeEnv: process.env.NODE_ENV ?? 'development',
+  isCloudRun: Boolean(process.env.K_SERVICE),
   allowedOrigins,
   geminiApiKey: (process.env.GEMINI_API_KEY ?? '').trim(),
   geminiModel: (process.env.GEMINI_MODEL ?? 'gemini-3-flash-preview').trim(),

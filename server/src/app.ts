@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import rateLimit from 'express-rate-limit';
@@ -23,11 +26,15 @@ import {
   triageRequestSchema,
 } from './validation/schemas.js';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
 export interface CreateAppOptions {
   rateLimitMaxGeneral?: number;
   rateLimitMaxAi?: number;
   rateLimitWindowMs?: number;
   allowedOrigins?: string[];
+  serveStaticClient?: boolean;
 }
 
 export function createApp(options: CreateAppOptions = {}) {
@@ -40,6 +47,10 @@ export function createApp(options: CreateAppOptions = {}) {
   const maxGeneral = options.rateLimitMaxGeneral ?? config.rateLimitMaxGeneral;
   const maxAi = options.rateLimitMaxAi ?? config.rateLimitMaxAi;
 
+  if (config.nodeEnv === 'production' || config.isCloudRun) {
+    app.set('trust proxy', 1);
+  }
+
   app.disable('x-powered-by');
   app.use(
     helmet({
@@ -47,6 +58,14 @@ export function createApp(options: CreateAppOptions = {}) {
         directives: {
           defaultSrc: ["'self'"],
           scriptSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          imgSrc: ["'self'", 'data:'],
+          connectSrc: [
+            "'self'",
+            'https://air-quality-api.open-meteo.com',
+            'https://api.open-meteo.com',
+            'https://nominatim.openstreetmap.org',
+          ],
           objectSrc: ["'none'"],
         },
       },
@@ -55,22 +74,24 @@ export function createApp(options: CreateAppOptions = {}) {
   );
 
   app.use(
-    cors({
-      origin: (origin, callback) => {
-        // Allow non-browser / same-origin / server-to-server requests without Origin header
-        if (!origin) {
-          callback(null, true);
-          return;
-        }
-        if (allowedOrigins.includes(origin)) {
-          callback(null, true);
-          return;
-        }
-        callback(new Error('Origin not allowed by CORS policy'));
-      },
-      methods: ['GET', 'POST', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'X-Client-Id'],
-      maxAge: 600,
+    cors((req, callback) => {
+      const origin = req.header('origin');
+      const host = req.header('host');
+      const isSameOrigin =
+        Boolean(origin && host) &&
+        (origin === `https://${host}` || origin === `http://${host}`);
+
+      if (!origin || isSameOrigin || allowedOrigins.includes(origin)) {
+        callback(null, {
+          origin: true,
+          methods: ['GET', 'POST', 'OPTIONS'],
+          allowedHeaders: ['Content-Type', 'X-Client-Id'],
+          maxAge: 600,
+        });
+        return;
+      }
+
+      callback(new Error('Origin not allowed by CORS policy'));
     })
   );
 
@@ -287,9 +308,37 @@ export function createApp(options: CreateAppOptions = {}) {
     }
   });
 
-  app.use((_req: Request, res: Response) => {
+  app.use('/api', (_req: Request, res: Response) => {
     res.status(404).json({ error: 'Endpoint not found.' });
   });
+
+  // Serve built React frontend in production / Cloud Run single-service deployment
+  const shouldServeStatic =
+    options.serveStaticClient ?? (config.nodeEnv === 'production' || config.isCloudRun);
+  const clientDistDir = resolve(__dirname, '../../client/dist');
+  const clientIndexHtml = resolve(clientDistDir, 'index.html');
+
+  if (shouldServeStatic && existsSync(clientIndexHtml)) {
+    app.use(
+      express.static(clientDistDir, {
+        index: false,
+        maxAge: '1d',
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          }
+        },
+      })
+    );
+    app.get('*', (_req: Request, res: Response) => {
+      res.setHeader('Cache-Control', 'no-cache');
+      res.sendFile(clientIndexHtml);
+    });
+  } else {
+    app.use((_req: Request, res: Response) => {
+      res.status(404).json({ error: 'Endpoint not found.' });
+    });
+  }
 
   // Safe centralized error handler — never leaks stack traces or internal secrets
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {

@@ -3,9 +3,9 @@ import { config } from './config.js';
 
 const app = createApp();
 
-app.listen(config.port, '127.0.0.1', () => {
+app.listen(config.port, config.host, () => {
   console.info(
-    `[CleanAir API] Listening on http://127.0.0.1:${config.port} (Gemini: ${
+    `[CleanAir API] Listening on http://${config.host}:${config.port} (Gemini: ${
       config.geminiApiKey ? config.geminiModel : 'deterministic-fallback'
     })`
   );
