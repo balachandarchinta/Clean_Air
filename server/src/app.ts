@@ -65,8 +65,7 @@ export function createApp(options: CreateAppOptions = {}) {
       const origin = req.header('origin');
       const host = req.header('host');
       const isSameOrigin =
-        Boolean(origin && host) &&
-        (origin === `https://${host}` || origin === `http://${host}`);
+        Boolean(origin && host) && (origin === `https://${host}` || origin === `http://${host}`);
 
       if (!origin || isSameOrigin || allowedOrigins.includes(origin)) {
         callback(null, {

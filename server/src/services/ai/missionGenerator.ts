@@ -26,7 +26,8 @@ const PERSONA_MISSIONS: Readonly<Record<PersonaId, PersonaMissionTemplate>> = {
     points: 30,
     estimatedExposureReduction: 'Est. 15–20% lower cabin NO2 vs. open idling',
     estimatedEmissionsAvoided: 'Est. 0.8–1.4 kg CO2e & local tailpipe NOx avoided',
-    impactScopeNote: 'Participation & local emission avoidance; city AQI requires collective scale.',
+    impactScopeNote:
+      'Participation & local emission avoidance; city AQI requires collective scale.',
   },
   student: {
     id: 'student_green_route',
@@ -71,7 +72,8 @@ function buildAirConditionMissions(
         points: 30,
         estimatedExposureReduction: 'Est. 25–40% lower indoor PM2.5 resuspension',
         estimatedEmissionsAvoided: '0 kg direct CO2 (exposure shield)',
-        impactScopeNote: 'Personal household exposure reduction only; does not change ambient city AQI.',
+        impactScopeNote:
+          'Personal household exposure reduction only; does not change ambient city AQI.',
         persona,
         adaptedForAqi: aqiRounded,
       },

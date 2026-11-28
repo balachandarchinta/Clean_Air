@@ -46,4 +46,6 @@ if (findings.length > 0) {
   process.exit(1);
 }
 
-console.log(`Secret scan PASSED across ${files.length} built frontend artifact(s). Zero secrets found.`);
+console.log(
+  `Secret scan PASSED across ${files.length} built frontend artifact(s). Zero secrets found.`
+);

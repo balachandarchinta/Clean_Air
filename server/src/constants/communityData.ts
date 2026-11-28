@@ -18,7 +18,8 @@ export function createInitialObservations(): CommunityObservation[] {
       triage: {
         classification: 'Open Biomass / Municipal Waste Burning Plume',
         urgency: 'Immediate',
-        likelySource: 'Uncontrolled leaf, garbage, or plastic burning (high PM2.5, CO & toxic VOCs)',
+        likelySource:
+          'Uncontrolled leaf, garbage, or plastic burning (high PM2.5, CO & toxic VOCs)',
         immediateActions: [
           'Close downwind windows near Shakti Khand 2 Park Corner immediately until visible smoke clears.',
           'Keep children, seniors, and asthma patients indoors; wear an N95 mask if crossing the plume.',
@@ -62,7 +63,8 @@ export function createInitialObservations(): CommunityObservation[] {
       triage: {
         classification: 'Severe Roadside Vehicle Idling & Exhaust Pocket',
         urgency: 'Elevated',
-        likelySource: 'Diesel/petrol tailpipe congestion (elevated NO2, ultrafine PM2.5 & black carbon)',
+        likelySource:
+          'Diesel/petrol tailpipe congestion (elevated NO2, ultrafine PM2.5 & black carbon)',
         immediateActions: [
           'Set car/cab AC to internal recirculation while passing this bottleneck.',
           'Pedestrians and cyclists should shift to parallel residential streets during rush hour.',
@@ -105,8 +107,7 @@ export const BASE_CHALLENGES: readonly Omit<CommunityChallenge, 'joined'>[] = [
     title: 'Workplace Smog-Day Carpool & Metro Sprint',
     groupType: 'Workplace',
     locality: 'Mumbai – Bandra',
-    summary:
-      'Office teams pooling commutes or shifting to Metro rail on days with US AQI > 150.',
+    summary: 'Office teams pooling commutes or shifting to Metro rail on days with US AQI > 150.',
     participantsCount: 112,
     targetParticipants: 150,
     weeklyActionsLogged: 295,

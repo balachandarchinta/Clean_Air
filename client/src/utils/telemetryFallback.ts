@@ -3,8 +3,8 @@ import { findNearestPreset } from './geo';
 
 // Diurnal Indian urban winter-smog curve: morning inversion peak (06-09), afternoon dip (13-16), evening rise
 const DIURNAL_MULTIPLIERS: readonly number[] = [
-  1.08, 1.1, 1.12, 1.15, 1.18, 1.22, 1.32, 1.36, 1.28, 1.12, 0.96, 0.84,
-  0.76, 0.71, 0.69, 0.72, 0.82, 0.95, 1.1, 1.22, 1.26, 1.22, 1.16, 1.12,
+  1.08, 1.1, 1.12, 1.15, 1.18, 1.22, 1.32, 1.36, 1.28, 1.12, 0.96, 0.84, 0.76, 0.71, 0.69, 0.72,
+  0.82, 0.95, 1.1, 1.22, 1.26, 1.22, 1.16, 1.12,
 ];
 
 export function determineDominantPollutant(
@@ -23,10 +23,7 @@ export function determineDominantPollutant(
   return ratios[0]?.key ?? 'PM2.5';
 }
 
-export function buildFallbackHourly(
-  baselineAqi: number,
-  baselinePm25: number
-): HourlyAqiPoint[] {
+export function buildFallbackHourly(baselineAqi: number, baselinePm25: number): HourlyAqiPoint[] {
   const baseDate = new Date();
   baseDate.setMinutes(0, 0, 0);
 

@@ -65,8 +65,8 @@ export const ObservationFeed = memo(function ObservationFeed({
                 AI Triage Protective Steps ({obs.triage.likelySource})
               </p>
               <ul className="mt-1.5 list-disc space-y-1 pl-4">
-                {obs.triage.immediateActions.map((act, i) => (
-                  <li key={i}>{act}</li>
+                {obs.triage.immediateActions.map((act) => (
+                  <li key={`${obs.id}-${act}`}>{act}</li>
                 ))}
               </ul>
               <p className="mt-2 font-medium text-slate-700">

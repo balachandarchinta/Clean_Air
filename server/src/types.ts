@@ -136,7 +136,4 @@ export type StoreFailure = {
   error: string;
 };
 
-export type StoreResult<T extends Record<string, unknown>> =
-  | ({ ok: true } & T)
-  | StoreFailure;
-
+export type StoreResult<T extends Record<string, unknown>> = ({ ok: true } & T) | StoreFailure;

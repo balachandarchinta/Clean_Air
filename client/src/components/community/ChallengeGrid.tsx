@@ -20,10 +20,9 @@ export const ChallengeGrid = memo(function ChallengeGrid({
       </h2>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {challenges.map((ch) => {
-          const pct = Math.min(
-            100,
-            Math.round((ch.participantsCount / ch.targetParticipants) * 100)
-          );
+          const safeTarget = Math.max(1, ch.targetParticipants);
+          const clampedParticipants = Math.min(Math.max(0, ch.participantsCount), safeTarget);
+          const pct = Math.min(100, Math.round((clampedParticipants / safeTarget) * 100));
           return (
             <article
               key={ch.id}
@@ -46,7 +45,15 @@ export const ChallengeGrid = memo(function ChallengeGrid({
                   </span>
                   <span>{ch.weeklyActionsLogged} logs/wk</span>
                 </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                <div
+                  role="progressbar"
+                  aria-label={`${ch.title} participation progress`}
+                  aria-valuemin={0}
+                  aria-valuemax={safeTarget}
+                  aria-valuenow={clampedParticipants}
+                  aria-valuetext={`${ch.participantsCount} of ${ch.targetParticipants} participants joined (${pct}%)`}
+                  className="h-2 w-full overflow-hidden rounded-full bg-slate-200"
+                >
                   <div
                     className="h-full rounded-full bg-emerald-600"
                     style={{ width: `${pct}%` }}

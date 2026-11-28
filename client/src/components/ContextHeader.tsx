@@ -81,9 +81,7 @@ export const ContextHeader = memo(function ContextHeader({
               <Wind className="h-5 w-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <h1 className="truncate text-lg font-bold tracking-tight text-slate-900">
-                CleanAir
-              </h1>
+              <h1 className="truncate text-lg font-bold tracking-tight text-slate-900">CleanAir</h1>
               <p className="truncate text-xs font-medium text-slate-600">
                 AI Clean Air Action Companion
               </p>

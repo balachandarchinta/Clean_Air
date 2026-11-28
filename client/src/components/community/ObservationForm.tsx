@@ -82,9 +82,7 @@ export const ObservationForm = memo(function ObservationForm({
         );
       } catch (err) {
         setError(
-          err instanceof ApiError
-            ? err.message
-            : 'Unable to submit street report while offline.'
+          err instanceof ApiError ? err.message : 'Unable to submit street report while offline.'
         );
       } finally {
         setSubmitting(false);

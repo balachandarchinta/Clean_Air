@@ -19,7 +19,11 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   public componentDidCatch(error: Error, info: ErrorInfo): void {
     // Log generic message only; never expose secrets or sensitive tokens
-    console.error(`[CleanAir ErrorBoundary:${this.props.sectionName}]`, error.message, info.componentStack);
+    console.error(
+      `[CleanAir ErrorBoundary:${this.props.sectionName}]`,
+      error.message,
+      info.componentStack
+    );
   }
 
   private handleReset = (): void => {

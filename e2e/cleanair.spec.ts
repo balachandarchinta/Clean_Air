@@ -85,7 +85,9 @@ test.describe('CleanAir Mandatory 6-Scenario E2E Verification', () => {
 
     await page.goto('/');
     await expect(page.getByTestId('hero-us-aqi')).toBeVisible();
-    await expect(page.getByTestId('telemetry-source-badge')).toContainText('Live Open-Meteo Telemetry');
+    await expect(page.getByTestId('telemetry-source-badge')).toContainText(
+      'Live Open-Meteo Telemetry'
+    );
 
     // Enable Live GPS -> acquires lock + Nominatim reverse geocode
     await page.getByTestId('live-gps-btn').click();
@@ -97,12 +99,16 @@ test.describe('CleanAir Mandatory 6-Scenario E2E Verification', () => {
     // Switch to Mumbai preset -> fetches live telemetry
     await page.getByTestId('locality-select').selectOption('mumbai-bandra');
     await expect(page.getByTestId('location-meta')).toContainText('Mumbai – Bandra');
-    await expect(page.getByTestId('telemetry-source-badge')).toContainText('Live Open-Meteo Telemetry');
+    await expect(page.getByTestId('telemetry-source-badge')).toContainText(
+      'Live Open-Meteo Telemetry'
+    );
     const callsAfterMumbai = counters.getAirCallCount();
 
     // Switch back to Chennai preset -> served from 10-min TTL cache (zero additional air API calls)
     await page.getByTestId('locality-select').selectOption('chennai-thiruvanmiyur');
-    await expect(page.getByTestId('telemetry-source-badge')).toContainText('Cached Telemetry (10m TTL)');
+    await expect(page.getByTestId('telemetry-source-badge')).toContainText(
+      'Cached Telemetry (10m TTL)'
+    );
     expect(counters.getAirCallCount()).toBe(callsAfterMumbai);
     await context.close();
 
@@ -181,7 +187,9 @@ test.describe('CleanAir Mandatory 6-Scenario E2E Verification', () => {
     await page.getByTestId('adapt-missions-btn').click();
     await expect(page.getByTestId('mission-status-msg')).toContainText(/Missions adapted/i);
 
-    const thirtyPtBtn = page.getByRole('checkbox', { name: /Complete Mission \(\+30 Pts\)/i }).first();
+    const thirtyPtBtn = page
+      .getByRole('checkbox', { name: /Complete Mission \(\+30 Pts\)/i })
+      .first();
     await thirtyPtBtn.click();
 
     // Balance syncs to 370 Pts
@@ -204,7 +212,8 @@ test.describe('CleanAir Mandatory 6-Scenario E2E Verification', () => {
     await expect(page.getByTestId('header-points-value')).toHaveText('30 Pts');
 
     // Verify cryptographic voucher code & server-side verification
-    const codeText = (await page.getByTestId('voucher-code-value').first().textContent())?.trim() ?? '';
+    const codeText =
+      (await page.getByTestId('voucher-code-value').first().textContent())?.trim() ?? '';
     expect(codeText).toMatch(/^CAIR-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
 
     await page.getByTestId(`verify-voucher-btn-${codeText}`).click();
@@ -293,7 +302,9 @@ test.describe('CleanAir Mandatory 6-Scenario E2E Verification', () => {
 
     await page.getByTestId('nav-tab-guide').click();
     await page.getByRole('button', { name: 'Is it safe to walk?' }).click();
-    await expect(page.getByTestId('chat-msg-assistant').last()).toContainText('Offline Local Guide');
+    await expect(page.getByTestId('chat-msg-assistant').last()).toContainText(
+      'Offline Local Guide'
+    );
   });
 
   test('Scenario 6: Mobile (375x812) and Desktop (1280x800) responsiveness, WCAG landmarks, touch targets, and keyboard navigation', async ({
@@ -324,6 +335,40 @@ test.describe('CleanAir Mandatory 6-Scenario E2E Verification', () => {
         expect(overflow, `Horizontal overflow detected on ${vp.name} tab ${tab}`).toBe(false);
       }
 
+      // Check semantic progressbar on Community challenges
+      const progressBars = page.getByRole('progressbar');
+      await expect(progressBars.first()).toBeVisible();
+      await expect(progressBars.first()).toHaveAttribute('aria-valuemin', '0');
+      const maxVal = Number(await progressBars.first().getAttribute('aria-valuemax'));
+      const nowVal = Number(await progressBars.first().getAttribute('aria-valuenow'));
+      expect(maxVal).toBeGreaterThan(0);
+      expect(nowVal).toBeGreaterThanOrEqual(0);
+      expect(nowVal).toBeLessThanOrEqual(maxVal);
+
+      // Keyboard navigation across tablist (roving tabindex + Arrow/Home/End)
+      const communityTab = page.getByTestId('nav-tab-community');
+      const todayTab = page.getByTestId('nav-tab-today');
+      const guideTab = page.getByTestId('nav-tab-guide');
+      await communityTab.focus();
+      await page.keyboard.press('Home');
+      await expect(todayTab).toBeFocused();
+      await expect(todayTab).toHaveAttribute('aria-selected', 'true');
+      await expect(todayTab).toHaveAttribute('tabindex', '0');
+      await expect(guideTab).toHaveAttribute('tabindex', '-1');
+
+      await page.keyboard.press('ArrowRight');
+      await expect(guideTab).toBeFocused();
+      await expect(guideTab).toHaveAttribute('aria-selected', 'true');
+
+      await page.keyboard.press('End');
+      await expect(communityTab).toBeFocused();
+      await expect(communityTab).toHaveAttribute('aria-selected', 'true');
+
+      await page.keyboard.press('ArrowLeft');
+      await expect(page.getByTestId('nav-tab-missions')).toBeFocused();
+      await page.keyboard.press('Home');
+      await expect(todayTab).toBeFocused();
+
       // Check 44px minimum touch target on navigation tabs and primary header buttons
       const minTargetHeight = await page.evaluate(() => {
         const selectors = [
@@ -344,17 +389,60 @@ test.describe('CleanAir Mandatory 6-Scenario E2E Verification', () => {
       });
       expect(minTargetHeight).toBeGreaterThanOrEqual(44);
 
-      // Keyboard navigation: open Rewards modal and close with Escape
-      await page.getByTestId('wallet-badge-btn').focus();
+      // Keyboard navigation: open Rewards modal, verify focus trap, and restore focus on Escape
+      const walletBtn = page.getByTestId('wallet-badge-btn');
+      await walletBtn.focus();
       await page.keyboard.press('Enter');
       await expect(page.getByTestId('rewards-portal-modal')).toBeVisible();
+      await expect(page.getByTestId('close-rewards-modal-btn')).toBeFocused();
       const modalOverflow = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth + 1
       );
       expect(modalOverflow).toBe(false);
 
+      // Shift+Tab from first modal control wraps to last focusable control inside the modal
+      await page.keyboard.press('Shift+Tab');
+      const focusInsideModal = await page.evaluate(() => {
+        const dialog = document.querySelector('[data-testid="rewards-portal-modal"]');
+        return Boolean(dialog && document.activeElement && dialog.contains(document.activeElement));
+      });
+      expect(focusInsideModal).toBe(true);
+
       await page.keyboard.press('Escape');
       await expect(page.getByTestId('rewards-portal-modal')).toBeHidden();
+      await expect(walletBtn).toBeFocused();
     }
+
+    // Verify compiled CSS honors prefers-reduced-motion on TodayDashboard loading spinner
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    let releaseRefresh: () => void = () => undefined;
+    const delayedRefresh = new Promise<void>((resolve) => {
+      releaseRefresh = resolve;
+    });
+    const delayHandler = async (route: Parameters<Parameters<Page['route']>[1]>[0]) => {
+      await delayedRefresh;
+      await route.fallback();
+    };
+    await page.route('https://air-quality-api.open-meteo.com/**', delayHandler);
+
+    const refreshBtn = page.getByRole('button', { name: 'Refresh air quality telemetry' });
+    await page.getByTestId('locality-select').selectOption('mumbai-bandra');
+    await expect(refreshBtn).toBeDisabled();
+
+    const reducedAnimationName = await refreshBtn.locator('svg').evaluate((svg) => {
+      return window.getComputedStyle(svg).animationName;
+    });
+    expect(reducedAnimationName).toBe('none');
+
+    // Confirm normal animation remains active when reduced motion is not requested
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const normalAnimationName = await refreshBtn.locator('svg').evaluate((svg) => {
+      return window.getComputedStyle(svg).animationName;
+    });
+    expect(normalAnimationName).not.toBe('none');
+
+    releaseRefresh();
+    await expect(refreshBtn).toBeEnabled();
+    await page.unroute('https://air-quality-api.open-meteo.com/**', delayHandler);
   });
 });

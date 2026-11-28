@@ -60,7 +60,10 @@ export function useCleanAirAI(context: AirContextPayload) {
 
   const abortRef = useRef<AbortController | null>(null);
   const messagesRef = useRef<ChatMessage[]>(messages);
-  messagesRef.current = messages;
+
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
 
   useEffect(() => {
     return () => {
@@ -71,9 +74,7 @@ export function useCleanAirAI(context: AirContextPayload) {
   const appendBounded = useCallback((newMsg: ChatMessage) => {
     setMessages((prev) => {
       const next = [...prev, newMsg];
-      return next.length > MAX_CHAT_MESSAGES
-        ? next.slice(next.length - MAX_CHAT_MESSAGES)
-        : next;
+      return next.length > MAX_CHAT_MESSAGES ? next.slice(next.length - MAX_CHAT_MESSAGES) : next;
     });
   }, []);
 

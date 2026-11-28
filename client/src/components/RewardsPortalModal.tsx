@@ -1,4 +1,4 @@
-import { memo, useEffect } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { Award, Lock, ShieldCheck, X } from 'lucide-react';
 import type {
   RedemptionRecord,
@@ -6,6 +6,24 @@ import type {
   WalletSnapshot,
 } from '../types/cleanair';
 import { IssuedVoucherCard } from './IssuedVoucherCard';
+
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'textarea:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ');
+
+function getFocusableElements(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+    (el) =>
+      !el.hasAttribute('disabled') &&
+      el.getAttribute('aria-hidden') !== 'true' &&
+      !el.closest('[hidden]')
+  );
+}
 
 interface RewardsPortalModalProps {
   open: boolean;
@@ -30,15 +48,80 @@ export const RewardsPortalModal = memo(function RewardsPortalModal({
   onRedeemVoucher,
   onVerifyCode,
 }: RewardsPortalModalProps) {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+
   useEffect(() => {
     if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
+
+    const previousFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    const initialTarget = closeButtonRef.current ?? dialogRef.current;
+    initialTarget?.focus();
+
+    const handleFocusIn = (event: FocusEvent) => {
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      if (event.target instanceof Node && !dialog.contains(event.target)) {
+        const focusables = getFocusableElements(dialog);
+        (focusables[0] ?? dialog).focus();
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+
+    document.addEventListener('focusin', handleFocusIn);
+
+    return () => {
+      document.removeEventListener('focusin', handleFocusIn);
+      if (previousFocused?.isConnected) {
+        previousFocused.focus();
+      }
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+
+      if (e.key === 'Tab') {
+        const dialog = dialogRef.current;
+        if (!dialog) return;
+        const focusables = getFocusableElements(dialog);
+        if (focusables.length === 0) {
+          e.preventDefault();
+          dialog.focus();
+          return;
+        }
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (!first || !last) {
+          e.preventDefault();
+          dialog.focus();
+          return;
+        }
+        const active = document.activeElement;
+
+        if (e.shiftKey) {
+          if (active === first || active === dialog || !dialog.contains(active)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (active === last || !dialog.contains(active)) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
 
   if (!open) return null;
@@ -49,12 +132,14 @@ export const RewardsPortalModal = memo(function RewardsPortalModal({
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="rewards-portal-title"
         data-testid="rewards-portal-modal"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
+        className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl focus:outline-none sm:rounded-3xl"
       >
         {/* Simulated External Portal SSO Address Bar */}
         <div className="border-b border-slate-200 bg-slate-900 px-4 py-2.5 text-white">
@@ -70,6 +155,7 @@ export const RewardsPortalModal = memo(function RewardsPortalModal({
               </span>
             </div>
             <button
+              ref={closeButtonRef}
               type="button"
               data-testid="close-rewards-modal-btn"
               onClick={onClose}

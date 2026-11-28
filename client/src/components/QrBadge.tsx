@@ -76,9 +76,7 @@ export const QrBadge = memo(function QrBadge({
       <rect width="21" height="21" fill="#ffffff" />
       {cells.map((row, r) =>
         row.map((filled, c) =>
-          filled ? (
-            <rect key={`${r}-${c}`} x={c} y={r} width="1" height="1" fill="#0f172a" />
-          ) : null
+          filled ? <rect key={`${r}-${c}`} x={c} y={r} width="1" height="1" fill="#0f172a" /> : null
         )
       )}
     </svg>

@@ -275,4 +275,3 @@ export interface ReverseGeocodeResult {
   city: string;
   source: 'nominatim' | 'cached' | 'fallback';
 }
-

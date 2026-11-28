@@ -1,12 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { reverseGeocodeCoords } from '../services/telemetryService';
 import type { LocationState, PresetLocality } from '../types/cleanair';
-import {
-  DEFAULT_PRESET,
-  findPresetById,
-  haversineMeters,
-  PRESET_LOCALITIES,
-} from '../utils/geo';
+import { DEFAULT_PRESET, findPresetById, haversineMeters, PRESET_LOCALITIES } from '../utils/geo';
 
 const GPS_DISTANCE_THRESHOLD_METERS = 250;
 const GEOCODE_DEBOUNCE_MS = 350;
@@ -28,9 +23,7 @@ function presetToLocation(preset: PresetLocality): LocationState {
 }
 
 export function useLiveLocation() {
-  const [location, setLocation] = useState<LocationState>(() =>
-    presetToLocation(DEFAULT_PRESET)
-  );
+  const [location, setLocation] = useState<LocationState>(() => presetToLocation(DEFAULT_PRESET));
 
   const watchIdRef = useRef<number | null>(null);
   const geocodeTimerRef = useRef<number | null>(null);
@@ -39,11 +32,7 @@ export function useLiveLocation() {
   const mountedRef = useRef(true);
 
   const cleanupWatchAndTimers = useCallback(() => {
-    if (
-      watchIdRef.current !== null &&
-      typeof navigator !== 'undefined' &&
-      navigator.geolocation
-    ) {
+    if (watchIdRef.current !== null && typeof navigator !== 'undefined' && navigator.geolocation) {
       navigator.geolocation.clearWatch(watchIdRef.current);
       watchIdRef.current = null;
     }
@@ -112,9 +101,7 @@ export function useLiveLocation() {
         haversineMeters(previous.lat, previous.lon, lat, lon) <= GPS_DISTANCE_THRESHOLD_METERS
       ) {
         // Ignore sub-250m GPS drift; only refresh accuracy readout
-        setLocation((prev) =>
-          prev.mode === 'gps' ? { ...prev, accuracyMeters: accuracy } : prev
-        );
+        setLocation((prev) => (prev.mode === 'gps' ? { ...prev, accuracyMeters: accuracy } : prev));
         return;
       }
 

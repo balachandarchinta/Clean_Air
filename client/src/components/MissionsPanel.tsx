@@ -1,12 +1,5 @@
 import { memo, useMemo } from 'react';
-import {
-  Award,
-  CheckCircle2,
-  Circle,
-  Flame,
-  Info,
-  Sparkles,
-} from 'lucide-react';
+import { Award, CheckCircle2, Circle, Flame, Info, Sparkles } from 'lucide-react';
 import type { AirContextPayload, MissionItem, WalletSnapshot } from '../types/cleanair';
 
 interface MissionsPanelProps {
@@ -130,9 +123,7 @@ export const MissionsPanel = memo(function MissionsPanel({
               key={mission.id}
               data-testid={`mission-card-${mission.id}`}
               className={`flex flex-col justify-between rounded-2xl border p-4 shadow-sm transition ${
-                isDone
-                  ? 'border-emerald-300 bg-emerald-50/70'
-                  : 'border-slate-200 bg-white'
+                isDone ? 'border-emerald-300 bg-emerald-50/70' : 'border-slate-200 bg-white'
               }`}
             >
               <div>
@@ -188,7 +179,9 @@ export const MissionsPanel = memo(function MissionsPanel({
                     <>
                       <Circle className="h-4 w-4" aria-hidden="true" />
                       <span>
-                        {isBusy ? 'Verifying on server…' : `Complete Mission (+${mission.points} Pts)`}
+                        {isBusy
+                          ? 'Verifying on server…'
+                          : `Complete Mission (+${mission.points} Pts)`}
                       </span>
                     </>
                   )}

@@ -15,17 +15,25 @@ import type {
 
 const CLIENT_ID_KEY = 'cleanair_client_session_id';
 
+function generateClientRandomHex(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+  }
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(8);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  return 'ephemeral_session';
+}
+
 export function getClientSessionId(): string {
   try {
     const existing = window.localStorage.getItem(CLIENT_ID_KEY);
     if (existing && /^[a-zA-Z0-9_-]{8,64}$/.test(existing)) {
       return existing;
     }
-    const randomPart =
-      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-        ? crypto.randomUUID().replace(/-/g, '').slice(0, 16)
-        : Math.random().toString(36).slice(2, 14);
-    const created = `ca_${randomPart}`;
+    const created = `ca_${generateClientRandomHex()}`;
     window.localStorage.setItem(CLIENT_ID_KEY, created);
     return created;
   } catch {

@@ -11,13 +11,18 @@
     "dev": "concurrently -n SERVER,CLIENT -c blue,green \"npm --workspace=server run dev\" \"npm --workspace=client run dev\"",
     "build": "npm --workspace=server run build && npm --workspace=client run build",
     "lint": "npm --workspace=server run lint && npm --workspace=client run lint",
+    "format": "prettier --write \"client/src/**/*.{ts,tsx,css}\" \"server/{src,tests}/**/*.ts\" \"e2e/**/*.ts\" \"scripts/**/*.mjs\"",
+    "format:check": "prettier --check \"client/src/**/*.{ts,tsx,css}\" \"server/{src,tests}/**/*.ts\" \"e2e/**/*.ts\" \"scripts/**/*.mjs\"",
     "typecheck": "npm --workspace=server run typecheck && npm --workspace=client run typecheck",
     "test": "npm --workspace=server run test && npm --workspace=client run test",
+    "test:coverage": "npm --workspace=server run test:coverage && npm --workspace=client run test:coverage",
     "test:e2e": "node scripts/run-e2e.mjs",
     "verify:secrets": "node scripts/check-bundle-secrets.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.52.0",
-    "concurrently": "^9.1.2"
+    "@vitest/coverage-v8": "^5.1.2",
+    "concurrently": "^9.1.2",
+    "prettier": "^3.10.1"
   }
 }

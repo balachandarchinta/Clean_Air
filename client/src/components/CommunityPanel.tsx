@@ -1,11 +1,7 @@
 import { memo, useCallback, useEffect, useState } from 'react';
 import { DEFAULT_TRANSPARENCY_NOTE, FALLBACK_DUAL_TRACK } from '../constants/fallbacks';
 import { fetchCommunityData, postToggleChallenge } from '../services/apiClient';
-import type {
-  CommunityChallenge,
-  CommunityObservation,
-  DualTrackPoint,
-} from '../types/cleanair';
+import type { CommunityChallenge, CommunityObservation, DualTrackPoint } from '../types/cleanair';
 import { ChallengeGrid } from './community/ChallengeGrid';
 import { DualTrackChart } from './community/DualTrackChart';
 import { ObservationFeed } from './community/ObservationFeed';

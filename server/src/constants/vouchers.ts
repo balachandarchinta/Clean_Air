@@ -40,7 +40,8 @@ export const VOUCHER_CATALOG: readonly VoucherCatalogItem[] = [
     partnerUrl: 'https://rewards.cleanair-action.org/partners/purehome-hepa',
     costPts: 340,
     category: 'indoor_air',
-    description: '₹250 instant partner discount on true-HEPA H13 replacement filters or PM2.5 monitors.',
+    description:
+      '₹250 instant partner discount on true-HEPA H13 replacement filters or PM2.5 monitors.',
   },
   {
     id: 'eco-grocer-card',

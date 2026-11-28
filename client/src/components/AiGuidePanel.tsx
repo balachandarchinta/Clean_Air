@@ -44,7 +44,10 @@ export const AiGuidePanel = memo(function AiGuidePanel({
       {/* Header & Live Context Injection Pill */}
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-3">
         <div>
-          <h2 id="ai-guide-heading" className="flex items-center gap-2 text-base font-bold text-slate-900 sm:text-lg">
+          <h2
+            id="ai-guide-heading"
+            className="flex items-center gap-2 text-base font-bold text-slate-900 sm:text-lg"
+          >
             <Bot className="h-5 w-5 text-emerald-700" aria-hidden="true" />
             AI Clean Air Action Assistant
           </h2>
@@ -141,14 +144,20 @@ export const AiGuidePanel = memo(function AiGuidePanel({
 
                 {!isUser && msg.tradeoffNote && (
                   <div className="mt-2.5 flex items-start gap-1.5 rounded-xl bg-amber-50 p-2.5 text-xs text-amber-950">
-                    <Scale className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" aria-hidden="true" />
+                    <Scale
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700"
+                      aria-hidden="true"
+                    />
                     <span>{msg.tradeoffNote}</span>
                   </div>
                 )}
 
                 {!isUser && msg.impactNote && (
                   <div className="mt-2 flex items-start gap-1.5 rounded-xl bg-slate-100 p-2.5 text-xs text-slate-700">
-                    <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-600" aria-hidden="true" />
+                    <Info
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-600"
+                      aria-hidden="true"
+                    />
                     <span>{msg.impactNote}</span>
                   </div>
                 )}

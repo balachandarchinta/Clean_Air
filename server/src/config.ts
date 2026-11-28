@@ -40,8 +40,7 @@ export const config = {
   allowedOrigins,
   geminiApiKey: (process.env.GEMINI_API_KEY ?? '').trim(),
   geminiModel: (process.env.GEMINI_MODEL ?? 'gemini-3-flash-preview').trim(),
-  ssoHmacSecret:
-    (process.env.SSO_HMAC_SECRET ?? '').trim() || ephemeralFallbackSecret,
+  ssoHmacSecret: (process.env.SSO_HMAC_SECRET ?? '').trim() || ephemeralFallbackSecret,
   rateLimitWindowMs: parsePositiveInt(process.env.RATE_LIMIT_WINDOW_MS, 60_000),
   rateLimitMaxGeneral: parsePositiveInt(process.env.RATE_LIMIT_MAX_GENERAL, 120),
   rateLimitMaxAi: parsePositiveInt(process.env.RATE_LIMIT_MAX_AI, 30),

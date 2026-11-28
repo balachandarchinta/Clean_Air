@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  applySimulatedSmog,
-  buildRegionalFallbackTelemetry,
-} from '../services/telemetryService';
+import { applySimulatedSmog, buildRegionalFallbackTelemetry } from '../services/telemetryService';
 import { analyzeForecastWindows } from './forecastAnalyzer';
 import { haversineMeters, PRESET_LOCALITIES } from './geo';
 import { isSafeExternalUrl, sanitizeText } from './sanitize';

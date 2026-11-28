@@ -50,9 +50,8 @@ export const ProactiveAlertBanner = memo(function ProactiveAlertBanner({
             </div>
             <p className="mt-1 text-xs leading-relaxed">
               Peak smog expected <strong>{forecastWindows.peakLabel}</strong>. Delay outdoor
-              exertion and brief cross-ventilation to{' '}
-              <strong>{forecastWindows.safestLabel}</strong> (est. AQI{' '}
-              {forecastWindows.safestAvgAqi}).
+              exertion and brief cross-ventilation to <strong>{forecastWindows.safestLabel}</strong>{' '}
+              (est. AQI {forecastWindows.safestAvgAqi}).
             </p>
           </div>
         </div>

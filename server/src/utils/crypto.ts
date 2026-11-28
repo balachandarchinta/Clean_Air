@@ -42,16 +42,46 @@ export function signSsoToken(
     nonce: crypto.randomBytes(6).toString('hex'),
   };
   const encodedPayload = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
-  const signature = crypto
-    .createHmac('sha256', secret)
-    .update(encodedPayload)
-    .digest('base64url');
+  const signature = crypto.createHmac('sha256', secret).update(encodedPayload).digest('base64url');
 
   return `${encodedPayload}.${signature}`;
 }
 
+const VALID_SUB_REGEX = /^[a-zA-Z0-9_-]{4,64}$/;
+const VALID_NONCE_REGEX = /^[a-f0-9]{12,64}$/i;
+
+function isValidSsoPayload(value: unknown): value is SsoPayload {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const obj = value as Record<string, unknown>;
+  const sub = obj.sub;
+  const pts = obj.pts;
+  const iat = obj.iat;
+  const exp = obj.exp;
+  const nonce = obj.nonce;
+
+  return (
+    typeof sub === 'string' &&
+    VALID_SUB_REGEX.test(sub) &&
+    typeof pts === 'number' &&
+    Number.isFinite(pts) &&
+    Number.isInteger(pts) &&
+    pts >= 0 &&
+    typeof iat === 'number' &&
+    Number.isFinite(iat) &&
+    iat > 0 &&
+    typeof exp === 'number' &&
+    Number.isFinite(exp) &&
+    exp > iat &&
+    typeof nonce === 'string' &&
+    VALID_NONCE_REGEX.test(nonce)
+  );
+}
+
 /**
- * Verifies an HMAC-SHA256 signed SSO token in constant time.
+ * Verifies an HMAC-SHA256 signed SSO token in constant time and validates
+ * the decoded payload structure and expiration at runtime.
  */
 export function verifySsoToken(
   token: string,
@@ -78,14 +108,15 @@ export function verifySsoToken(
   }
 
   try {
-    const decoded = JSON.parse(
-      Buffer.from(encodedPayload, 'base64url').toString('utf8')
-    ) as SsoPayload;
-    const nowSec = Math.floor(Date.now() / 1000);
-    if (typeof decoded.exp !== 'number' || decoded.exp < nowSec) {
+    const parsed: unknown = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf8'));
+    if (!isValidSsoPayload(parsed)) {
       return { valid: false };
     }
-    return { valid: true, payload: decoded };
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (parsed.exp < nowSec) {
+      return { valid: false };
+    }
+    return { valid: true, payload: parsed };
   } catch {
     return { valid: false };
   }

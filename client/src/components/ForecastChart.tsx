@@ -69,8 +69,8 @@ export const ForecastChart = memo(function ForecastChart({
           </div>
           <p className="mt-1 text-lg font-extrabold text-rose-950">{windows.peakLabel}</p>
           <p className="text-xs text-rose-900">
-            Forecast avg US AQI <strong>{windows.peakAvgAqi}</strong> · Keep exterior windows
-            closed &amp; avoid strenuous outdoor workouts.
+            Forecast avg US AQI <strong>{windows.peakAvgAqi}</strong> · Keep exterior windows closed
+            &amp; avoid strenuous outdoor workouts.
           </p>
         </div>
       </div>
@@ -89,14 +89,7 @@ export const ForecastChart = memo(function ForecastChart({
             const labelVal = Math.round(maxAqi * ratio);
             return (
               <g key={ratio}>
-                <line
-                  x1="0"
-                  x2={chartWidth}
-                  y1={y}
-                  y2={y}
-                  stroke="#e2e8f0"
-                  strokeDasharray="3 3"
-                />
+                <line x1="0" x2={chartWidth} y1={y} y2={y} stroke="#e2e8f0" strokeDasharray="3 3" />
                 <text x="4" y={Math.max(10, y - 3)} fontSize="9" fill="#64748b">
                   {labelVal}
                 </text>

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Bot, CheckSquare, Sun, Users } from 'lucide-react';
 import { AiGuidePanel } from './components/AiGuidePanel';
 import { CommunityPanel } from './components/CommunityPanel';
@@ -61,8 +61,32 @@ export default function App() {
   const aiGuide = useCleanAirAI(aiContext);
   const rewards = useRewardsWallet();
 
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const handleOpenRewards = useCallback(() => setRewardsModalOpen(true), []);
   const handleCloseRewards = useCallback(() => setRewardsModalOpen(false), []);
+  const handleTabKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
+      let nextIndex: number | null = null;
+      if (event.key === 'ArrowRight') {
+        nextIndex = (currentIndex + 1) % NAV_TABS.length;
+      } else if (event.key === 'ArrowLeft') {
+        nextIndex = (currentIndex - 1 + NAV_TABS.length) % NAV_TABS.length;
+      } else if (event.key === 'Home') {
+        nextIndex = 0;
+      } else if (event.key === 'End') {
+        nextIndex = NAV_TABS.length - 1;
+      }
+
+      if (nextIndex === null) return;
+      const nextTab = NAV_TABS[nextIndex];
+      if (!nextTab) return;
+
+      event.preventDefault();
+      setActiveTab(nextTab.id);
+      tabRefs.current[nextIndex]?.focus();
+    },
+    []
+  );
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
@@ -98,21 +122,30 @@ export default function App() {
         aria-label="Primary CleanAir sections"
         className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm"
       >
-        <div className="mx-auto grid max-w-5xl grid-cols-4 gap-1 px-2 py-2 sm:px-6" role="tablist">
-          {NAV_TABS.map((tab) => {
+        <div
+          className="mx-auto grid max-w-5xl grid-cols-4 gap-1 px-2 py-2 sm:px-6"
+          role="tablist"
+          aria-orientation="horizontal"
+        >
+          {NAV_TABS.map((tab, index) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
+                ref={(el) => {
+                  tabRefs.current[index] = el;
+                }}
                 type="button"
                 role="tab"
                 id={`tab-${tab.id}`}
+                tabIndex={active ? 0 : -1}
                 aria-selected={active}
                 aria-controls={`panel-${tab.id}`}
                 data-testid={`nav-tab-${tab.id}`}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1.5 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:flex-row sm:gap-2 sm:text-sm ${
+                onKeyDown={(e) => handleTabKeyDown(e, index)}
+                className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1.5 text-xs font-bold transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:flex-row sm:gap-2 sm:text-sm ${
                   active
                     ? 'bg-emerald-700 text-white shadow-sm'
                     : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
@@ -127,10 +160,7 @@ export default function App() {
       </nav>
 
       {/* Main Content Area */}
-      <main
-        id="main-content"
-        className="mx-auto w-full max-w-5xl flex-1 px-3 py-5 sm:px-6"
-      >
+      <main id="main-content" className="mx-auto w-full max-w-5xl flex-1 px-3 py-5 sm:px-6">
         {activeTab === 'today' && (
           <div id="panel-today" role="tabpanel" aria-labelledby="tab-today">
             <ErrorBoundary sectionName="Today Dashboard">

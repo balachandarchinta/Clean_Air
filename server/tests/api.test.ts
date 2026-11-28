@@ -87,7 +87,9 @@ describe('CleanAir Backend API & Security Suite', () => {
     const walletRes = await request(app).get('/api/rewards/wallet').set(clientHeader);
     expect(walletRes.status).toBe(200);
     expect(walletRes.body.balancePts).toBe(340);
-    expect(walletRes.body.ssoPortalUrl).toContain('https://rewards.cleanair-action.org/redeem?pts=340&sso=');
+    expect(walletRes.body.ssoPortalUrl).toContain(
+      'https://rewards.cleanair-action.org/redeem?pts=340&sso='
+    );
 
     const ssoVerify = await request(app).get(
       `/api/rewards/sso/verify?token=${encodeURIComponent(walletRes.body.ssoToken)}`
@@ -109,9 +111,7 @@ describe('CleanAir Backend API & Security Suite', () => {
     expect(adaptRes.status).toBe(200);
     expect(adaptRes.body.missions.length).toBeGreaterThanOrEqual(4);
 
-    const thirtyPtMission = adaptRes.body.missions.find(
-      (m: { points: number }) => m.points === 30
-    );
+    const thirtyPtMission = adaptRes.body.missions.find((m: { points: number }) => m.points === 30);
     expect(thirtyPtMission).toBeDefined();
 
     const completeRes = await request(app)
@@ -226,5 +226,92 @@ describe('CleanAir Backend API & Security Suite', () => {
     expect(r2.status).toBe(200);
     expect(r3.status).toBe(429);
     expect(r3.body.error).toMatch(/rate limit/i);
+  });
+
+  it('triages hyperlocal observations via POST /api/ai/triage and rejects invalid payloads', async () => {
+    const app = createApp();
+
+    const okRes = await request(app).post('/api/ai/triage').send({
+      category: 'generator_fumes',
+      locality: 'Bengaluru – Indiranagar',
+      landmark: '<b>12th Main</b><script>alert(1)</script>',
+      description: 'Thick black smoke and diesel fumes from basement backup generator',
+      severity: 'high',
+      usAqi: 215,
+    });
+
+    expect(okRes.status).toBe(200);
+    expect(okRes.body.triage.urgency).toBe('Immediate');
+    expect(okRes.body.triage.classification).toMatch(/Diesel Generator/i);
+    expect(okRes.body.triage.immediateActions[0]).toContain('12th Main');
+    expect(okRes.body.triage.immediateActions[0]).not.toContain('<script>');
+
+    const badCategoryRes = await request(app).post('/api/ai/triage').send({
+      category: 'invalid_source',
+      locality: 'Chennai',
+      landmark: 'Main Road',
+      description: 'Smoke near junction',
+      severity: 'low',
+    });
+    expect(badCategoryRes.status).toBe(400);
+    expect(badCategoryRes.body.error).toMatch(/validation failed/i);
+
+    const shortDescRes = await request(app).post('/api/ai/triage').send({
+      category: 'waste_burning',
+      locality: 'Chennai',
+      landmark: 'Gate',
+      description: 'Hi',
+      severity: 'low',
+    });
+    expect(shortDescRes.status).toBe(400);
+  });
+
+  it('toggles community challenge membership via POST /api/challenges/toggle and handles unknown IDs', async () => {
+    const app = createApp();
+    const clientHeader = { 'X-Client-Id': 'challenge_tester_01' };
+
+    const initialRes = await request(app).get('/api/observations').set(clientHeader);
+    const targetInitial = initialRes.body.challenges.find(
+      (c: { id: string }) => c.id === 'rwa-zero-leaf-burn'
+    );
+    expect(targetInitial.joined).toBe(false);
+    const initialCount: number = targetInitial.participantsCount;
+
+    // Join challenge
+    const joinRes = await request(app)
+      .post('/api/challenges/toggle')
+      .set(clientHeader)
+      .send({ challengeId: 'rwa-zero-leaf-burn' });
+    expect(joinRes.status).toBe(200);
+    const joinedChallenge = joinRes.body.challenges.find(
+      (c: { id: string }) => c.id === 'rwa-zero-leaf-burn'
+    );
+    expect(joinedChallenge.joined).toBe(true);
+    expect(joinedChallenge.participantsCount).toBe(initialCount + 1);
+
+    // Leave challenge
+    const leaveRes = await request(app)
+      .post('/api/challenges/toggle')
+      .set(clientHeader)
+      .send({ challengeId: 'rwa-zero-leaf-burn' });
+    expect(leaveRes.status).toBe(200);
+    const leftChallenge = leaveRes.body.challenges.find(
+      (c: { id: string }) => c.id === 'rwa-zero-leaf-burn'
+    );
+    expect(leftChallenge.joined).toBe(false);
+    expect(leftChallenge.participantsCount).toBe(initialCount);
+
+    // Unknown challenge ID -> 404; invalid payload -> 400
+    const missingRes = await request(app)
+      .post('/api/challenges/toggle')
+      .set(clientHeader)
+      .send({ challengeId: 'non-existent-challenge' });
+    expect(missingRes.status).toBe(404);
+
+    const invalidRes = await request(app)
+      .post('/api/challenges/toggle')
+      .set(clientHeader)
+      .send({ challengeId: 'BAD ID!!', extra: true });
+    expect(invalidRes.status).toBe(400);
   });
 });

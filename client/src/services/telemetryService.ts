@@ -59,7 +59,10 @@ interface NominatimResponse {
   };
 }
 
-function combineAbortSignals(externalSignal?: AbortSignal, timeoutMs = 7000): {
+function combineAbortSignals(
+  externalSignal?: AbortSignal,
+  timeoutMs = 7000
+): {
   signal: AbortSignal;
   cleanup: () => void;
 } {
@@ -237,11 +240,7 @@ export async function reverseGeocodeCoords(
     const data = (await res.json()) as NominatimResponse;
     const addr = data.address;
     const neighborhood = sanitizeText(
-      addr?.neighbourhood ??
-        addr?.suburb ??
-        addr?.quarter ??
-        addr?.city_district ??
-        'Local Area',
+      addr?.neighbourhood ?? addr?.suburb ?? addr?.quarter ?? addr?.city_district ?? 'Local Area',
       60
     );
     const city = sanitizeText(

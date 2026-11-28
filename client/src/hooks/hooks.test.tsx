@@ -177,10 +177,9 @@ describe('CleanAir Hooks & Resilience Tests', () => {
       lon: 72.8295,
     };
 
-    const { result, rerender } = renderHook(
-      ({ loc }) => useAirTelemetry(loc, 'family'),
-      { initialProps: { loc: chennaiLoc } }
-    );
+    const { result, rerender } = renderHook(({ loc }) => useAirTelemetry(loc, 'family'), {
+      initialProps: { loc: chennaiLoc },
+    });
 
     await waitFor(() => expect(result.current.telemetry.source).toBe('live'));
     expect(airCallCount).toBe(1);

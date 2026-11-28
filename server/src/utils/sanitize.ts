@@ -45,10 +45,7 @@ export function sanitizePlainText(input: string, maxLength = 500): string {
  * Escapes delimiter sequences so user text cannot break out of structured prompt sections.
  */
 export function escapePromptDelimiters(input: string): string {
-  return input
-    .replace(/</g, '‹')
-    .replace(/>/g, '›')
-    .replace(/```/g, "'''");
+  return input.replace(/</g, '‹').replace(/>/g, '›').replace(/```/g, "'''");
 }
 
 /**

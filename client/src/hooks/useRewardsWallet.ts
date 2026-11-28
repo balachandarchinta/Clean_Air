@@ -71,9 +71,7 @@ export function useRewardsWallet() {
       );
       return true;
     } catch (err) {
-      setErrorMessage(
-        formatApiError(err, 'Could not verify mission completion while offline.')
-      );
+      setErrorMessage(formatApiError(err, 'Could not verify mission completion while offline.'));
       return false;
     } finally {
       setBusyMissionId(null);
@@ -99,35 +97,27 @@ export function useRewardsWallet() {
     }
   }, []);
 
-  const redeemVoucher = useCallback(
-    async (voucherId: string): Promise<RedemptionRecord | null> => {
-      setRedeemingVoucherId(voucherId);
-      setErrorMessage(null);
-      setStatusMessage(null);
-      try {
-        const result = await postRedeemVoucher(voucherId);
-        setWallet(result.wallet);
-        setServerSynced(true);
-        setStatusMessage(
-          `Redeemed "${result.redemption.voucherTitle}"! Voucher code ${result.redemption.code} issued.`
-        );
-        return result.redemption;
-      } catch (err) {
-        setErrorMessage(
-          formatApiError(err, 'Voucher redemption requires a live server connection.')
-        );
-        return null;
-      } finally {
-        setRedeemingVoucherId(null);
-      }
-    },
-    []
-  );
+  const redeemVoucher = useCallback(async (voucherId: string): Promise<RedemptionRecord | null> => {
+    setRedeemingVoucherId(voucherId);
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const result = await postRedeemVoucher(voucherId);
+      setWallet(result.wallet);
+      setServerSynced(true);
+      setStatusMessage(
+        `Redeemed "${result.redemption.voucherTitle}"! Voucher code ${result.redemption.code} issued.`
+      );
+      return result.redemption;
+    } catch (err) {
+      setErrorMessage(formatApiError(err, 'Voucher redemption requires a live server connection.'));
+      return null;
+    } finally {
+      setRedeemingVoucherId(null);
+    }
+  }, []);
 
-  const checkVoucherCode = useCallback(
-    (code: string) => verifyVoucherCode(code),
-    []
-  );
+  const checkVoucherCode = useCallback((code: string) => verifyVoucherCode(code), []);
 
   return {
     wallet,

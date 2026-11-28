@@ -1,18 +1,6 @@
 import { memo } from 'react';
-import {
-  Droplets,
-  Home,
-  Info,
-  RefreshCw,
-  ShieldAlert,
-  Thermometer,
-  Wind,
-} from 'lucide-react';
-import type {
-  AirTelemetry,
-  ForecastWindowSummary,
-  IaqHackCard,
-} from '../types/cleanair';
+import { Droplets, Home, Info, RefreshCw, ShieldAlert, Thermometer, Wind } from 'lucide-react';
+import type { AirTelemetry, ForecastWindowSummary, IaqHackCard } from '../types/cleanair';
 import type { AqiSeverityMeta } from '../utils/forecastAnalyzer';
 import { ForecastChart } from './ForecastChart';
 
@@ -71,7 +59,11 @@ export const TodayDashboard = memo(function TodayDashboard({
                 {sourceBadge.label}
               </span>
               <span className="text-xs text-white/80">
-                Updated {new Date(telemetry.fetchedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                Updated{' '}
+                {new Date(telemetry.fetchedAt).toLocaleTimeString([], {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
               </span>
             </div>
             <h2 id="aqi-hero-heading" className="mt-2 text-lg font-bold sm:text-xl">
@@ -84,9 +76,12 @@ export const TodayDashboard = memo(function TodayDashboard({
             onClick={onRefresh}
             disabled={loading}
             aria-label="Refresh air quality telemetry"
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-60"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors motion-reduce:transition-none hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-60"
           >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+            <RefreshCw
+              className={`h-4 w-4 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`}
+              aria-hidden="true"
+            />
             <span>Refresh</span>
           </button>
         </div>
@@ -230,10 +225,16 @@ export const TodayDashboard = memo(function TodayDashboard({
 
               <div className="mt-3 space-y-1.5 border-t border-slate-100 pt-3 text-xs">
                 <p className="font-semibold text-emerald-900">
-                  Exposure Reduction: <span className="font-normal text-slate-800">{hack.estimatedExposureReduction}</span>
+                  Exposure Reduction:{' '}
+                  <span className="font-normal text-slate-800">
+                    {hack.estimatedExposureReduction}
+                  </span>
                 </p>
                 <p className="font-semibold text-teal-900">
-                  Emissions / Energy: <span className="font-normal text-slate-800">{hack.estimatedEmissionsAvoided}</span>
+                  Emissions / Energy:{' '}
+                  <span className="font-normal text-slate-800">
+                    {hack.estimatedEmissionsAvoided}
+                  </span>
                 </p>
                 <p className="text-[11px] leading-snug text-slate-600">{hack.assumptionsNote}</p>
               </div>

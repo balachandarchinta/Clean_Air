@@ -41,7 +41,8 @@ const CATEGORY_TEMPLATES: Readonly<Record<ObservationCategory, TriageCategoryTem
   },
   traffic_exhaust: {
     classification: 'Severe Roadside Vehicle Idling & Exhaust Pocket',
-    likelySource: 'Diesel/petrol tailpipe congestion (elevated NO2, ultrafine PM2.5 & black carbon)',
+    likelySource:
+      'Diesel/petrol tailpipe congestion (elevated NO2, ultrafine PM2.5 & black carbon)',
     buildActions: () => [
       'Set car/cab AC to internal recirculation while passing this bottleneck.',
       'Pedestrians and cyclists should shift to parallel side streets during peak congestion.',
